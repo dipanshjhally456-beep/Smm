@@ -1,0 +1,226 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated GOD PANEL user account profile synced from Google Sign-In.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "walletBalancePaise": {
+          "type": "integer",
+          "description": "Wallet balance in paise (100 paise = 1 INR)."
+        },
+        "totalSpentPaise": {
+          "type": "integer",
+          "description": "Lifetime spend in paise used to calculate VIP Club tier."
+        },
+        "vipTier": {
+          "type": "string",
+          "enum": ["Starter", "Bronze", "Silver", "Gold VIP"]
+        },
+        "referralCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9_\\-]+$"
+        },
+        "isAdmin": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "walletBalancePaise",
+        "totalSpentPaise",
+        "vipTier",
+        "referralCode",
+        "isAdmin",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UpiDeposit": {
+      "title": "UpiDeposit",
+      "description": "0%-fee UPI wallet deposit keyed by unique 12-digit UTR.",
+      "type": "object",
+      "properties": {
+        "utr": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 12,
+          "pattern": "^[0-9]{12}$"
+        },
+        "userUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "amountPaise": {
+          "type": "integer"
+        },
+        "aiVerified": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["utr", "userUid", "amountPaise", "aiVerified", "status", "createdAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Curated social growth order placed from wallet balance.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9_\\-]+$"
+        },
+        "userUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serviceId": {
+          "type": "integer"
+        },
+        "serviceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["Instagram", "YouTube", "Telegram", "WhatsApp", "Facebook", "X"]
+        },
+        "link": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 512
+        },
+        "quantity": {
+          "type": "integer"
+        },
+        "chargedPaise": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["In Progress", "Completed", "Refunded"]
+        },
+        "deliveredCount": {
+          "type": "integer"
+        },
+        "refillProtected": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "userUid",
+        "serviceId",
+        "serviceName",
+        "platform",
+        "link",
+        "quantity",
+        "chargedPaise",
+        "status",
+        "deliveredCount",
+        "refillProtected",
+        "createdAt"
+      ]
+    },
+    "WalletLedgerEntry": {
+      "title": "WalletLedgerEntry",
+      "description": "Immutable passbook ledger item for wallet credits and debits.",
+      "type": "object",
+      "properties": {
+        "userUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["upi_deposit", "order_debit", "auto_refund", "mystery_token", "referral_bonus", "admin_grant"]
+        },
+        "amountPaise": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "referenceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userUid", "type", "amountPaise", "title", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile document."
+    },
+    "/upi_deposits/{utr}": {
+      "schema": { "$ref": "#/entities/UpiDeposit" },
+      "description": "Duplicate-protected 12-digit UTR UPI deposit record."
+    },
+    "/orders/{orderCode}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "User order history mirror."
+    },
+    "/wallet_ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/WalletLedgerEntry" },
+      "description": "Chronological wallet passbook mirror."
+    }
+  }
+}

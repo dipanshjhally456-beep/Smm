@@ -1,0 +1,6 @@
+{
+  "name": "GOD PANEL",
+  "description": "Simple Social Growth — 50 curated social growth packages, 0%-fee UPI wallet top-ups, VIP Club auto-discounts, and Mystery GOD TOKEN drops. Crafted by D!PANSH.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

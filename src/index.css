@@ -1,0 +1,488 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-alabaster: #F8F7F4;
+  --color-porcelain: #FFFFFF;
+  --color-sand-border: #E8E4DC;
+  --color-inner-well: #F5F4F0;
+  --color-ink: #151922;
+  --color-slate-muted: #5B6270;
+  --color-emerald-primary: #059669;
+  --color-emerald-hover: #047857;
+  --color-emerald-deep: #064E3B;
+  --color-emerald-soft: #ECFDF5;
+  --color-coral-spark: #EA580C;
+  --color-coral-soft: #FFF7ED;
+  --color-coral-text: #C2410C;
+}
+
+/* Strict Mobile Zero-Clipping CSS Rules */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  background-color: #F8F7F4;
+  color: #151922;
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  line-height: 1.5;
+}
+
+#root {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.grid > * {
+  min-width: 0;
+}
+
+.font-display {
+  font-family: "Fraunces", Georgia, serif;
+  letter-spacing: -0.02em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* LAYER 1 — Opaque Content Surface (NEVER glass) */
+.porcelain-card {
+  background-color: #FFFFFF;
+  border: 1px solid #E8E4DC;
+  border-radius: 20px;
+  box-shadow: 0 1px 2px rgba(21, 25, 34, 0.04), 0 8px 24px rgba(21, 25, 34, 0.04);
+}
+
+/* LAYER 2 — Floating Functional Chrome (Apple Liquid Glass ONLY here) */
+.liquid-glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 8px 28px rgba(21, 25, 34, 0.08),
+    0 1px 3px rgba(21, 25, 34, 0.05);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass {
+    background: #FFFFFF;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid #E8E4DC;
+  }
+}
+
+/* Subtle Porcelain Scroll-Edge Fade Masks behind Floating Glass Chrome */
+.scroll-edge-top {
+  background: linear-gradient(
+    to bottom,
+    #F8F7F4 0%,
+    rgba(248, 247, 244, 0.88) 48%,
+    rgba(248, 247, 244, 0) 100%
+  );
+}
+
+.scroll-edge-bottom {
+  background: linear-gradient(
+    to top,
+    #F8F7F4 0%,
+    rgba(248, 247, 244, 0.92) 55%,
+    rgba(248, 247, 244, 0) 100%
+  );
+}
+
+/* 60fps Offscreen Rendering Virtualization for Long Service & Order Lists */
+.list-item-virtual {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}
+
+/* Custom Range Slider in Forest Emerald */
+input[type="range"].emerald-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: #E5E1D8;
+  height: 6px;
+  border-radius: 9999px;
+}
+
+input[type="range"].emerald-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #059669;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(6, 78, 59, 0.3);
+  cursor: pointer;
+}
+
+input[type="range"].emerald-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #059669;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(6, 78, 59, 0.3);
+  cursor: pointer;
+}
+
+/* Stage 2 Mystery Capsule Shake Animation (0.9s) */
+@keyframes capsule-shake {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  12% { transform: translate3d(-6px, -3px, 0) rotate(-7deg) scale(1.04); }
+  25% { transform: translate3d(7px, 2px, 0) rotate(8deg) scale(1.06); }
+  38% { transform: translate3d(-8px, -4px, 0) rotate(-9deg) scale(1.08); }
+  52% { transform: translate3d(8px, 3px, 0) rotate(10deg) scale(1.1); }
+  68% { transform: translate3d(-6px, -2px, 0) rotate(-8deg) scale(1.12); }
+  84% { transform: translate3d(5px, 1px, 0) rotate(6deg) scale(1.15); }
+}
+
+.animate-capsule-shake {
+  animation: capsule-shake 0.9s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* Stage 3 Rotating Daylight Sunburst Rays */
+@keyframes sunburst-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-sunburst-spin {
+  animation: sunburst-spin 22s linear infinite;
+}
+
+/* Stage 3 Celebratory Confetti Drift */
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, -16px, 0) rotate(0deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift-x, 24px), 170px, 0) rotate(420deg);
+    opacity: 0;
+  }
+}
+
+.animate-confetti {
+  animation: confetti-fall var(--fall-dur, 1.8s) cubic-bezier(0.22, 1, 0.36, 1) var(--fall-delay, 0s) forwards;
+}
+
+/* Low API balance warning pulse strictly for Founder Console critical threshold (<₹150) */
+@keyframes alert-border {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(234, 88, 12, 0); }
+}
+
+.animate-alert-ring {
+  animation: alert-border 1.6s ease-in-out infinite;
+}
+
+/* Subtle daylight emerald shimmer for active orders starting live delivery */
+@keyframes live-bar-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(260%); }
+}
+
+.animate-live-bar {
+  animation: live-bar-slide 1.8s ease-in-out infinite;
+}
+
+/* Order Confirmed! Celebratory Emerald Checkmark Ring + Pop */
+@keyframes confirm-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes check-ring-draw {
+  from {
+    stroke-dashoffset: 202;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes check-stroke-draw {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-confirm-pop {
+  animation: confirm-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-check-ring {
+  stroke-dasharray: 202;
+  stroke-dashoffset: 202;
+  animation: check-ring-draw 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.08s forwards;
+}
+
+.animate-check-stroke {
+  stroke-dasharray: 48;
+  stroke-dashoffset: 48;
+  animation: check-stroke-draw 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.35s forwards;
+}
+
+/* Smooth 60fps Tab View Transition (fadeInSlideUp, transform + opacity only) */
+@keyframes tab-fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-tab-enter {
+  animation: tab-fade-slide-up 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Subtle Staggered Card Entrance */
+@keyframes card-fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-card-enter {
+  animation: card-fade-slide-up 320ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger-delay, 0ms) both;
+}
+
+/* Live-Typing 3-Dot Emerald Indicator + Smooth Message Reveal */
+@keyframes typing-dot-bounce {
+  0%, 80%, 100% {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0) scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: translate3d(0, -3px, 0) scale(1.08);
+  }
+}
+
+.animate-typing-dot {
+  animation: typing-dot-bounce 0.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+@keyframes message-reveal-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-message-reveal {
+  animation: message-reveal-up 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes typing-cursor-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.animate-typing-cursor {
+  animation: typing-cursor-blink 650ms steps(2, start) infinite;
+}
+
+/* Editorial Founder Signature Card — 450ms fadeInSlideUp + subtle top shimmer hairline */
+@keyframes founder-signature-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-founder-signature {
+  animation: founder-signature-enter 450ms ease-out both;
+}
+
+@keyframes founder-hairline-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-110%, 0, 0);
+  }
+  18% {
+    opacity: 0.9;
+  }
+  52% {
+    opacity: 0.9;
+    transform: translate3d(135%, 0, 0);
+  }
+  56%, 100% {
+    opacity: 0;
+    transform: translate3d(135%, 0, 0);
+  }
+}
+
+.founder-top-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 1.5px;
+  width: 48%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(5, 150, 105, 0) 0%,
+    rgba(5, 150, 105, 0.52) 50%,
+    rgba(5, 150, 105, 0) 100%
+  );
+  transform: translate3d(-110%, 0, 0);
+  animation: founder-hairline-sweep 6.4s cubic-bezier(0.22, 1, 0.36, 1) 0.9s infinite;
+}
+
+@keyframes emerald-calm-pulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.86);
+  }
+}
+
+.animate-emerald-calm-pulse {
+  animation: emerald-calm-pulse 2.8s ease-in-out infinite;
+}
+
+/* Gentle Daylight Shimmer Sweep on Primary Emerald CTAs */
+@keyframes cta-shimmer-sweep {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-18deg);
+  }
+  45%, 100% {
+    transform: translate3d(260%, 0, 0) skewX(-18deg);
+  }
+}
+
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.24) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translate3d(-140%, 0, 0) skewX(-18deg);
+  animation: cta-shimmer-sweep 4.2s cubic-bezier(0.22, 1, 0.36, 1) 1.2s infinite;
+}
+
+/* Warm-Alabaster Porcelain Shimmer Skeleton Loader (GPU transform only) */
+@keyframes porcelain-shimmer-sweep {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.porcelain-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #EFECE5;
+}
+
+.porcelain-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.65) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  transform: translate3d(-100%, 0, 0);
+  animation: porcelain-shimmer-sweep 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.porcelain-skeleton-emerald {
+  background-color: #DDF7EB;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-capsule-shake,
+  .animate-sunburst-spin,
+  .animate-confetti,
+  .animate-alert-ring,
+  .animate-live-bar,
+  .animate-confirm-pop,
+  .animate-check-ring,
+  .animate-check-stroke,
+  .animate-tab-enter,
+  .animate-card-enter,
+  .animate-typing-dot,
+  .animate-message-reveal,
+  .animate-typing-cursor,
+  .animate-founder-signature,
+  .animate-emerald-calm-pulse {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .btn-shimmer::after,
+  .porcelain-skeleton::after,
+  .founder-top-shimmer::after {
+    animation: none !important;
+    display: none !important;
+  }
+}

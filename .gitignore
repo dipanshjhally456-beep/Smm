@@ -1,0 +1,13 @@
+node_modules/
+build/
+dist/
+.vite/
+coverage/
+.playwright-cli/
+.DS_Store
+*.log
+*.zip
+*.bak
+*.tmp
+.env*
+!.env.example

@@ -1,0 +1,87 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email in ['dipanshjhally@gmail.com', 'dipanshjhally456@gmail.com'];
+    }
+
+    match /users/{userId} {
+      function isValidUserProfile(d) {
+        return d.keys().hasOnly([
+          'uid', 'email', 'displayName', 'walletBalancePaise',
+          'totalSpentPaise', 'vipTier', 'referralCode', 'isAdmin',
+          'createdAt', 'updatedAt'
+        ]) && d.uid == userId && d.displayName is string && d.walletBalancePaise is int && d.walletBalancePaise >= 0;
+      }
+
+      allow get: if request.auth != null && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.auth.uid == userId &&
+        isValidUserProfile(request.resource.data) &&
+        request.resource.data.walletBalancePaise == 0 &&
+        request.resource.data.totalSpentPaise == 0 &&
+        request.resource.data.vipTier == 'Starter' &&
+        (request.resource.data.isAdmin == false || request.auth.token.email in ['dipanshjhally@gmail.com', 'dipanshjhally456@gmail.com']) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update: if request.auth != null &&
+        request.auth.token.email_verified == true &&
+        isValidUserProfile(request.resource.data) &&
+        request.resource.data.updatedAt == request.time && (
+          isAdmin() ||
+          (request.auth.uid == userId && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+      allow delete: if false;
+    }
+
+    match /upi_deposits/{utr} {
+      allow get, list: if request.auth != null && (resource.data.userUid == request.auth.uid || isAdmin());
+      allow create: if request.auth != null &&
+        request.auth.token.email_verified == true &&
+        utr.matches('^[0-9]{12}$') &&
+        request.resource.data.keys().hasOnly(['utr', 'userUid', 'amountPaise', 'aiVerified', 'status', 'createdAt']) &&
+        request.resource.data.utr == utr &&
+        request.resource.data.userUid == request.auth.uid &&
+        request.resource.data.amountPaise is int && request.resource.data.amountPaise >= 2900 &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() &&
+        resource.data.status == 'pending' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      allow delete: if false;
+    }
+
+    match /orders/{orderCode} {
+      allow get, list: if request.auth != null && (resource.data.userUid == request.auth.uid || isAdmin());
+      allow create: if request.auth != null &&
+        request.auth.token.email_verified == true &&
+        request.resource.data.userUid == request.auth.uid &&
+        request.resource.data.orderCode == orderCode &&
+        request.resource.data.quantity is int && request.resource.data.quantity >= 10 &&
+        request.resource.data.chargedPaise is int && request.resource.data.chargedPaise >= 1 &&
+        request.resource.data.createdAt == request.time;
+      allow update: if isAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deliveredCount']);
+      allow delete: if false;
+    }
+
+    match /wallet_ledger/{entryId} {
+      allow get, list: if request.auth != null && (resource.data.userUid == request.auth.uid || isAdmin());
+      allow create: if request.auth != null &&
+        request.auth.token.email_verified == true &&
+        (request.resource.data.userUid == request.auth.uid || isAdmin()) &&
+        request.resource.data.amountPaise is int &&
+        request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}
