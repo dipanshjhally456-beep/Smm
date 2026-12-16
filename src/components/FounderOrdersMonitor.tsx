@@ -111,7 +111,11 @@ export const FounderOrdersMonitor: React.FC<FounderOrdersMonitorProps> = ({
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   React.useEffect(() => {
-    const t = window.setInterval(() => setNowMs(Date.now()), 30_000);
+    const t = window.setInterval(() => {
+      if (!document.hidden) {
+        setNowMs(Date.now());
+      }
+    }, 30_000);
     return () => window.clearInterval(t);
   }, []);
 
@@ -244,7 +248,7 @@ export const FounderOrdersMonitor: React.FC<FounderOrdersMonitorProps> = ({
         {/* Search + Filter Controls */}
         <div className="space-y-2.5">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#5A6170] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#5A6170] absolute left-3.5 inset-y-0 my-auto pointer-events-none" />
             <input
               type="search"
               aria-label="Search orders by order ID, user email, service name, or link"
@@ -450,14 +454,14 @@ export const FounderOrdersMonitor: React.FC<FounderOrdersMonitorProps> = ({
                         </div>
                         <div className="h-1.5 w-full rounded-full bg-[#E5E1D8] overflow-hidden">
                           <div
-                            className={`h-full rounded-full transition-all ${
+                            className={`h-full w-full rounded-full origin-left transition-transform duration-300 ease-out ${
                               ord.status === 'Refunded'
                                 ? 'bg-[#DC2626]'
                                 : ord.status === 'Partial'
                                   ? 'bg-[#EA580C]'
                                   : 'bg-[#059669]'
                             }`}
-                            style={{ width: `${isQueuedZero ? 0 : pct}%` }}
+                            style={{ transform: `scaleX(${isQueuedZero ? 0 : Math.max(0, Math.min(1, pct / 100))})` }}
                           />
                         </div>
                       </div>

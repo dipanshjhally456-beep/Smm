@@ -25,7 +25,7 @@ function formatWhatsAppDisplay(raw?: string): string {
  * - Fraunces italic quote + right-aligned italic signature + minimal monochrome WhatsApp pill
  * - Zero photo, zero emojis, zero mobile overflow
  */
-export const MeetTheFounderSection: React.FC<MeetTheFounderSectionProps> = ({
+export const MeetTheFounderSection: React.FC<MeetTheFounderSectionProps> = React.memo(({
   whatsappSupport,
 }) => {
   const waDigits = normalizeWhatsAppDigits(whatsappSupport);
@@ -63,7 +63,7 @@ export const MeetTheFounderSection: React.FC<MeetTheFounderSectionProps> = ({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Contact Founder D!PANSH on WhatsApp ${waDisplay}`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-[#F8F7F4] hover:border-[#059669]/45 px-3 py-1.5 text-[12px] font-medium text-[#151922] min-h-[36px] tabular-nums whitespace-nowrap active:scale-[0.98] transition-all duration-[140ms] ease-out max-w-full"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#E8E4DC] bg-[#F8F7F4] hover:border-[#059669]/45 px-3 py-1.5 text-[12px] font-medium text-[#151922] min-h-[36px] tabular-nums whitespace-nowrap active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out max-w-full"
           >
             <span className="truncate">WhatsApp · {waDisplay}</span>
           </a>
@@ -71,4 +71,5 @@ export const MeetTheFounderSection: React.FC<MeetTheFounderSectionProps> = ({
       </div>
     </section>
   );
-};
+});
+MeetTheFounderSection.displayName = 'MeetTheFounderSection';

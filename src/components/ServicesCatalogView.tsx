@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { ArrowRight, Search, Star } from 'lucide-react';
 import {
   SERVICE_SUBCATEGORIES,
@@ -52,7 +52,7 @@ const ServiceCatalogCard = React.memo<ServiceCatalogCardProps>(
         style={
           idx < 10 ? ({ '--stagger-delay': `${idx * 24}ms` } as React.CSSProperties) : undefined
         }
-        className={`list-item-virtual porcelain-card p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0 hover:border-[#059669]/40 transition-colors ${
+        className={`perf-card list-item-virtual porcelain-card p-4 sm:p-5 flex flex-col justify-between gap-4 min-w-0 hover:border-[#059669]/40 transition-colors ${
           idx < 10 ? 'animate-card-enter' : ''
         }`}
       >
@@ -72,7 +72,7 @@ const ServiceCatalogCard = React.memo<ServiceCatalogCardProps>(
               type="button"
               onClick={() => onToggleFavorite(svc.id)}
               aria-label={isFav ? `Remove ${svc.name} from favorites` : `Favorite ${svc.name}`}
-              className={`min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl border active:scale-[0.98] transition-all cursor-pointer shrink-0 ${
+              className={`min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl border active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out cursor-pointer shrink-0 ${
                 isFav
                   ? 'bg-[#FFF7ED] border-[#EA580C]/30 text-[#EA580C]'
                   : 'bg-[#F8F7F4] border-[#E5E1D8] text-[#8A919E] hover:text-[#EA580C]'
@@ -105,7 +105,7 @@ const ServiceCatalogCard = React.memo<ServiceCatalogCardProps>(
         <button
           type="button"
           onClick={() => onSelectForOrder(svc)}
-          className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-[#059669] hover:bg-[#064E3B] active:scale-[0.98] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+          className="w-full min-h-[44px] px-4 py-2.5 rounded-2xl bg-[#059669] hover:bg-[#064E3B] active:scale-[0.98] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors transition-transform duration-[140ms] ease-out cursor-pointer"
         >
           <span>Select Package</span>
           <ArrowRight className="w-3.5 h-3.5" />
@@ -133,6 +133,7 @@ export const ServicesCatalogView: React.FC<ServicesCatalogViewProps> = ({
   onToggleFavorite,
   onSelectForOrder,
 }) => {
+  const [, startTransition] = useTransition();
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   const [filter, setFilter] = useState<CatalogFilter>('All');
@@ -225,7 +226,7 @@ export const ServicesCatalogView: React.FC<ServicesCatalogViewProps> = ({
 
       {/* Search Bar */}
       <div className="relative">
-        <Search className="w-4 h-4 text-[#8A919E] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search className="w-4 h-4 text-[#8A919E] absolute left-4 inset-y-0 my-auto pointer-events-none" />
         <input
           type="search"
           aria-label="Search curated services"
@@ -241,10 +242,12 @@ export const ServicesCatalogView: React.FC<ServicesCatalogViewProps> = ({
         <button
           type="button"
           onClick={() => {
-            setFilter('All');
-            setSubCategory('All');
+            startTransition(() => {
+              setFilter('All');
+              setSubCategory('All');
+            });
           }}
-          className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold border active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold border active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
             filter === 'All'
               ? 'bg-[#064E3B] text-white border-[#064E3B]'
               : 'bg-white text-[#5A6170] border-[#E5E1D8] hover:border-[#059669]/50'
@@ -258,10 +261,12 @@ export const ServicesCatalogView: React.FC<ServicesCatalogViewProps> = ({
             key={platform}
             type="button"
             onClick={() => {
-              setFilter(platform);
-              setSubCategory('All');
+              startTransition(() => {
+                setFilter(platform);
+                setSubCategory('All');
+              });
             }}
-            className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
               filter === platform
                 ? 'bg-[#064E3B] text-white border-[#064E3B]'
                 : 'bg-white text-[#5A6170] border-[#E5E1D8] hover:border-[#059669]/50'
@@ -277,10 +282,12 @@ export const ServicesCatalogView: React.FC<ServicesCatalogViewProps> = ({
         <button
           type="button"
           onClick={() => {
-            setFilter('Favorites');
-            setSubCategory('All');
+            startTransition(() => {
+              setFilter('Favorites');
+              setSubCategory('All');
+            });
           }}
-          className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+          className={`min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-semibold border flex items-center gap-1.5 active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
             filter === 'Favorites'
               ? 'bg-[#EA580C] text-white border-[#EA580C]'
               : 'bg-white text-[#5A6170] border-[#E5E1D8] hover:border-[#EA580C]/50'
@@ -296,8 +303,8 @@ export const ServicesCatalogView: React.FC<ServicesCatalogViewProps> = ({
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
           <button
             type="button"
-            onClick={() => setSubCategory('All')}
-            className={`min-h-[32px] px-3 py-1 rounded-full text-[11px] font-semibold border active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+            onClick={() => startTransition(() => setSubCategory('All'))}
+            className={`min-h-[32px] px-3 py-1 rounded-full text-[11px] font-semibold border active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
               subCategory === 'All'
                 ? 'bg-[#ECFDF5] text-[#064E3B] border-[#059669]'
                 : 'bg-[#F8F7F4] text-[#5A6170] border-[#E5E1D8] hover:border-[#059669]/40'
@@ -309,8 +316,8 @@ export const ServicesCatalogView: React.FC<ServicesCatalogViewProps> = ({
             <button
               key={sub}
               type="button"
-              onClick={() => setSubCategory(sub)}
-              className={`min-h-[32px] px-3 py-1 rounded-full text-[11px] font-semibold border active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+              onClick={() => startTransition(() => setSubCategory(sub))}
+              className={`min-h-[32px] px-3 py-1 rounded-full text-[11px] font-semibold border active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out whitespace-nowrap shrink-0 cursor-pointer ${
                 subCategory === sub
                   ? 'bg-[#ECFDF5] text-[#064E3B] border-[#059669]'
                   : 'bg-[#F8F7F4] text-[#5A6170] border-[#E5E1D8] hover:border-[#059669]/40'
@@ -369,7 +376,7 @@ export const ServicesCatalogView: React.FC<ServicesCatalogViewProps> = ({
               <button
                 type="button"
                 onClick={() => setVisibleLimit((prev) => prev + CATALOG_PAGE_SIZE)}
-                className="min-h-[44px] px-5 rounded-2xl bg-white hover:bg-[#ECFDF5] border border-[#E5E1D8] hover:border-[#059669]/40 text-xs font-semibold text-[#064E3B] active:scale-[0.98] cursor-pointer transition-all"
+                className="min-h-[44px] px-5 rounded-2xl bg-white hover:bg-[#ECFDF5] border border-[#E5E1D8] hover:border-[#059669]/40 text-xs font-semibold text-[#064E3B] active:scale-[0.98] cursor-pointer transition-colors transition-transform duration-[140ms] ease-out"
               >
                 Show More ({filteredServices.length - visibleLimit} remaining)
               </button>

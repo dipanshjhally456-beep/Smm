@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import {
   BookOpen,
@@ -70,11 +70,14 @@ import type {
 } from './lib/types';
 import { BrandLogo } from './components/BrandMark';
 import { SignInScreen } from './components/SignInScreen';
-import { PlaceOrderView } from './components/PlaceOrderView';
 import { PWAInstallBanner } from './components/PWAInstallBanner';
 import { readCachedCatalog, writeCachedCatalog } from './shared/catalogCache';
 
-// Code-split heavy non-critical tabs, modals, and Founder-only console
+// Code-split PlaceOrderView & heavy non-critical tabs, modals, and Founder-only console
+const loadPlaceOrderView = () => import('./components/PlaceOrderView');
+const PlaceOrderView = React.lazy(() =>
+  loadPlaceOrderView().then((m) => ({ default: m.PlaceOrderView })),
+);
 const ViralPacksView = React.lazy(() =>
   import('./components/ViralPacksView').then((m) => ({ default: m.ViralPacksView })),
 );
@@ -165,6 +168,43 @@ const ModalSuspenseFallback: React.FC = () => (
 type MainTab = 'order' | 'packs' | 'orders' | 'wallet' | 'rewards' | 'guide';
 
 const FAVORITES_KEY = 'god_panel_favorite_services_v1';
+const CACHED_USER_KEY = 'god_panel_cached_profile_v1';
+const CACHED_USER_TTL_MS = 10 * 60 * 1000;
+
+function readCachedUserProfile(uid: string): UserProfile | null {
+  try {
+    const raw = localStorage.getItem(CACHED_USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt?: number; user?: UserProfile };
+    if (
+      !parsed ||
+      typeof parsed.savedAt !== 'number' ||
+      Date.now() - parsed.savedAt > CACHED_USER_TTL_MS ||
+      !parsed.user ||
+      parsed.user.uid !== uid
+    ) {
+      return null;
+    }
+    return parsed.user;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedUserProfile(user: UserProfile | null): void {
+  try {
+    if (!user) {
+      localStorage.removeItem(CACHED_USER_KEY);
+      return;
+    }
+    localStorage.setItem(
+      CACHED_USER_KEY,
+      JSON.stringify({ savedAt: Date.now(), user }),
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 const DEFAULT_SETTINGS: PublicSettings = {
   globalMarkupPct: 75,
@@ -225,7 +265,16 @@ export default function App() {
   const accountMenuRef = useRef<HTMLDivElement>(null);
 
   // Navigation & Builder state
-  const [activeTab, setActiveTab] = useState<MainTab>('order');
+  const [, startTransition] = useTransition();
+  const [activeTab, setActiveTabState] = useState<MainTab>('order');
+  const setActiveTab = useCallback(
+    (next: MainTab) => {
+      startTransition(() => {
+        setActiveTabState(next);
+      });
+    },
+    [startTransition],
+  );
   const [selectedPlatform, setSelectedPlatform] = useState<Platform>('Instagram');
   const [selectedServiceId, setSelectedServiceId] = useState<number>(4588);
   const [orderQuantity, setOrderQuantity] = useState<number>(1000);
@@ -296,6 +345,7 @@ export default function App() {
   const activeDeposits = liveDeposits;
 
   const clearWorkspaceState = useCallback(() => {
+    writeCachedUserProfile(null);
     setLiveUser(null);
     setLiveOrders([]);
     setLiveLedger([]);
@@ -323,14 +373,19 @@ export default function App() {
         // ignore
       }
 
-      const syncRes = await authFetch('/api/auth/sync', {
-        method: 'POST',
-        body: JSON.stringify({ referralCode: pendingRef }),
-      });
+      const [syncRes, servicesRes, ordersRes] = await Promise.all([
+        authFetch('/api/auth/sync', {
+          method: 'POST',
+          body: JSON.stringify({ referralCode: pendingRef }),
+        }),
+        authFetch('/api/services').catch(() => null),
+        authFetch('/api/orders').catch(() => null),
+      ]);
 
       if (syncRes.ok) {
         const bundle = await syncRes.json();
         setLiveUser(bundle.user);
+        writeCachedUserProfile(bundle.user);
         setLiveSettings(bundle.settings);
         if (Array.isArray(bundle.services) && bundle.services.length > 0) {
           setLiveServices(bundle.services);
@@ -343,6 +398,21 @@ export default function App() {
         setLiveWeeklyStreak(bundle.weeklyStreak ?? null);
         void ensureFirestoreUserProfile(user);
       }
+
+      if (servicesRes && servicesRes.ok) {
+        const svcData = await servicesRes.json().catch(() => null);
+        if (Array.isArray(svcData?.services) && svcData.services.length > 0) {
+          setLiveServices(svcData.services);
+          writeCachedCatalog(svcData.services);
+        }
+      }
+
+      if (ordersRes && ordersRes.ok) {
+        const ordData = await ordersRes.json().catch(() => null);
+        if (Array.isArray(ordData?.orders)) {
+          setLiveOrders(ordData.orders);
+        }
+      }
     } catch (err) {
       console.error('Hydration error:', err);
     } finally {
@@ -350,16 +420,53 @@ export default function App() {
     }
   }, []);
 
-  // Firebase Auth listener (live mode only)
+  // Firebase Auth listener (live mode only) — unblocks initial render immediately while live APIs hydrate in background
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, async (user) => {
+    const unsub = onAuthStateChanged(auth, (user) => {
       setFbUser(user);
       if (user) {
-        await hydrateLiveData(user);
+        // Background prefetch PlaceOrderView chunk immediately as auth resolves
+        void loadPlaceOrderView();
+        const cachedProfile = readCachedUserProfile(user.uid);
+        if (cachedProfile) {
+          setLiveUser(cachedProfile);
+        } else {
+          setLiveUser((prev) =>
+            prev && prev.uid === user.uid
+              ? prev
+              : {
+                  uid: user.uid,
+                  email: user.email || '',
+                  displayName: user.displayName || user.email?.split('@')[0] || 'Creator',
+                  walletBalancePaise: 0,
+                  totalSpentPaise: 0,
+                  spend30dPaise: 0,
+                  spendLadderTier: 'Starter',
+                  spendLadderDiscountPct: 0,
+                  hotStreakOrders24h: 0,
+                  hotStreakDiscountPct: 0,
+                  hotStreakExpiresAt: null,
+                  membershipTier: 'none',
+                  membershipExpiresAt: null,
+                  membershipDiscountPct: 0,
+                  vaultBalancePaise: 0,
+                  vaultExpiresAt: null,
+                  vipTier: 'Starter',
+                  vipDiscountPct: 0,
+                  referralCode: '',
+                  referredBy: null,
+                  welcomeBonusClaimed: false,
+                  isAdmin: false,
+                  isSuspended: false,
+                },
+          );
+        }
+        setAuthReady(true);
+        void hydrateLiveData(user);
       } else {
         clearWorkspaceState();
+        setAuthReady(true);
       }
-      setAuthReady(true);
     });
     return () => unsub();
   }, [hydrateLiveData, clearWorkspaceState]);
@@ -2002,7 +2109,7 @@ export default function App() {
   const totalPendingPaise = pendingDeposits.reduce((acc, d) => acc + d.amountPaise, 0);
 
   return (
-    <div className="min-h-screen w-full bg-[#F8F7F4] text-[#151922] flex flex-col">
+    <div className="app-shell-x min-h-screen w-full bg-[#F8F7F4] text-[#151922] flex flex-col">
       {/* Live Founder Announcement Banner */}
       {activeSettings.announcementEnabled && activeSettings.announcementText && (
         <div className="bg-[#064E3B] text-white px-3 sm:px-6 py-2 text-center text-xs font-medium flex items-center justify-center gap-2">
@@ -2039,7 +2146,7 @@ export default function App() {
               type="button"
               onClick={() => setActiveTab('wallet')}
               aria-label="Open Wallet and Add Funds"
-              className="rounded-full bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[#059669]/20 px-3 py-1.5 flex items-center gap-1.5 text-[#064E3B] font-semibold text-[13px] tabular-nums min-h-[36px] active:scale-[0.98] transition-all duration-[140ms] ease-out cursor-pointer"
+              className="rounded-full bg-[#ECFDF5] hover:bg-[#D1FAE5] border border-[rgba(5,150,105,0.20)] px-3 py-1.5 flex items-center gap-1.5 text-[#064E3B] font-semibold text-[13px] tabular-nums min-h-[36px] active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out cursor-pointer"
             >
               <Wallet className="w-4 h-4 text-[#059669] shrink-0" strokeWidth={1.75} />
               <span>{formatInr(activeUser.walletBalancePaise)}</span>
@@ -2052,7 +2159,7 @@ export default function App() {
                 aria-expanded={accountMenuOpen}
                 aria-haspopup="menu"
                 aria-label="Account and menu options"
-                className="w-9 h-9 rounded-full bg-white/90 hover:bg-white border border-[#E8E4DC] flex items-center justify-center cursor-pointer active:scale-[0.98] transition-all duration-[140ms] ease-out shrink-0 overflow-hidden"
+                className="w-9 h-9 rounded-full bg-white/90 hover:bg-white border border-[#E8E4DC] flex items-center justify-center cursor-pointer active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out shrink-0 overflow-hidden"
               >
                 {fbUser?.photoURL ? (
                   <img
@@ -2099,8 +2206,8 @@ export default function App() {
                       <span
                         className={`mt-1 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${
                           activeUser.membershipTier === 'ultra'
-                            ? 'bg-[#FFF7ED] border-[#EA580C]/30 text-[#C2410C]'
-                            : 'bg-[#ECFDF5] border-[#059669]/25 text-[#064E3B]'
+                            ? 'bg-[#FFF7ED] border-[rgba(234,88,12,0.30)] text-[#C2410C]'
+                            : 'bg-[#ECFDF5] border-[rgba(5,150,105,0.25)] text-[#064E3B]'
                         }`}
                       >
                         {activeUser.membershipTier === 'ultra'
@@ -2192,7 +2299,7 @@ export default function App() {
       {/* Live Pending Deposit Under Review Banner (disappears automatically on approval) */}
       {pendingDeposits.length > 0 && (
         <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 relative z-20">
-          <div className="rounded-[14px] border border-[#EA580C]/25 bg-[#FFF7ED] px-3.5 py-2 flex items-center justify-between gap-2">
+          <div className="rounded-[14px] border border-[rgba(234,88,12,0.25)] bg-[#FFF7ED] px-3.5 py-2 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setActiveTab('wallet')}
@@ -2231,7 +2338,7 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-[12px] text-[13.5px] font-semibold flex items-center gap-2.5 whitespace-nowrap active:scale-[0.98] transition-all duration-[140ms] ease-out cursor-pointer ${
+                  className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-[12px] text-[13.5px] font-semibold flex items-center gap-2.5 whitespace-nowrap active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out cursor-pointer ${
                     active
                       ? 'bg-[#059669] text-white'
                       : 'text-[#5B6270] hover:bg-[#F5F4F0] hover:text-[#151922]'
@@ -2256,8 +2363,8 @@ export default function App() {
               <span
                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 border ${
                   activeUser.membershipTier === 'ultra'
-                    ? 'bg-[#FFF7ED] border-[#EA580C]/30 text-[#C2410C]'
-                    : 'bg-[#ECFDF5] border-[#059669]/25 text-[#064E3B]'
+                    ? 'bg-[#FFF7ED] border-[rgba(234,88,12,0.30)] text-[#C2410C]'
+                    : 'bg-[#ECFDF5] border-[rgba(5,150,105,0.25)] text-[#064E3B]'
                 }`}
               >
                 {activeUser.membershipTier === 'ultra'
@@ -2322,32 +2429,34 @@ export default function App() {
           <PWAInstallBanner />
           <div key={activeTab} className="animate-tab-enter min-w-0">
             {activeTab === 'order' && (
-              <PlaceOrderView
-                user={activeUser}
-                services={activeServices.length > 0 ? activeServices : buildDefaultCatalog(75)}
-                selectedPlatform={selectedPlatform}
-                selectedServiceId={selectedServiceId}
-                quantity={orderQuantity}
-                link={orderLink}
-                globalMarkupPct={activeSettings.globalMarkupPct}
-                goldVipMaxCapPct={activeSettings.goldVipMaxCapPct}
-                whatsappSupport={activeSettings.whatsappSupport}
-                savedProfiles={liveSavedProfiles}
-                onSelectPlatform={handleSelectPlatform}
-                onSelectService={setSelectedServiceId}
-                onQuantityChange={setOrderQuantity}
-                onLinkChange={setOrderLink}
-                onOpenAddFunds={() => setActiveTab('wallet')}
-                onOpenRewards={() => setActiveTab('rewards')}
-                onGoToOrders={() => setActiveTab('orders')}
-                onSaveProfile={handleSaveProfile}
-                onDeleteProfile={handleDeleteProfile}
-                onVerifyBundle={handleVerifyBundle}
-                onPlaceBundle={handlePlaceBundle}
-                onVerifyOrder={handleVerifyOrder}
-                onPlaceOrder={handlePlaceOrder}
-                onPlaceMassOrder={handlePlaceMassOrder}
-              />
+              <Suspense fallback={<TabSuspenseFallback />}>
+                <PlaceOrderView
+                  user={activeUser}
+                  services={activeServices.length > 0 ? activeServices : buildDefaultCatalog(75)}
+                  selectedPlatform={selectedPlatform}
+                  selectedServiceId={selectedServiceId}
+                  quantity={orderQuantity}
+                  link={orderLink}
+                  globalMarkupPct={activeSettings.globalMarkupPct}
+                  goldVipMaxCapPct={activeSettings.goldVipMaxCapPct}
+                  whatsappSupport={activeSettings.whatsappSupport}
+                  savedProfiles={liveSavedProfiles}
+                  onSelectPlatform={handleSelectPlatform}
+                  onSelectService={setSelectedServiceId}
+                  onQuantityChange={setOrderQuantity}
+                  onLinkChange={setOrderLink}
+                  onOpenAddFunds={() => setActiveTab('wallet')}
+                  onOpenRewards={() => setActiveTab('rewards')}
+                  onGoToOrders={() => setActiveTab('orders')}
+                  onSaveProfile={handleSaveProfile}
+                  onDeleteProfile={handleDeleteProfile}
+                  onVerifyBundle={handleVerifyBundle}
+                  onPlaceBundle={handlePlaceBundle}
+                  onVerifyOrder={handleVerifyOrder}
+                  onPlaceOrder={handlePlaceOrder}
+                  onPlaceMassOrder={handlePlaceMassOrder}
+                />
+              </Suspense>
             )}
 
             {activeTab === 'packs' && (
@@ -2434,7 +2543,7 @@ export default function App() {
       {/* LAYER 2 — Floating Liquid Glass 4-Tab Bottom Pill Navigation Bar */}
       <nav
         aria-label="Mobile Navigation"
-        className="lg:hidden liquid-glass rounded-[28px] fixed bottom-3 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-24px)] max-w-[440px] px-2 py-1.5 grid grid-cols-4 gap-1"
+        className="lg:hidden liquid-glass rounded-[28px] fixed left-3 right-3 mx-auto max-w-[440px] z-40 px-2 py-1.5 grid grid-cols-4 gap-1"
         style={{ bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
       >
         {primaryBottomTabs.map((item) => {
@@ -2446,7 +2555,7 @@ export default function App() {
               type="button"
               onClick={() => setActiveTab(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`relative min-h-[48px] rounded-[20px] flex flex-col items-center justify-center gap-0.5 text-[11px] active:scale-[0.98] transition-all duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+              className={`relative min-h-[48px] rounded-[20px] flex flex-col items-center justify-center gap-0.5 text-[11px] active:scale-[0.98] transition-colors transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
                 active
                   ? 'text-[#059669] font-bold'
                   : 'text-[#5B6270] font-medium hover:text-[#151922]'
@@ -2457,7 +2566,7 @@ export default function App() {
               {active && (
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-7 h-[2px] rounded-full bg-[#059669]"
+                  className="absolute bottom-0.5 inset-x-0 mx-auto w-7 h-[2px] rounded-full bg-[#059669]"
                 />
               )}
             </button>

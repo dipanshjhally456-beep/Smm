@@ -531,7 +531,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
                     setAmountStr(String(amt));
                     setError(null);
                   }}
-                  className={`min-h-[42px] rounded-full text-[13.5px] font-semibold tabular-nums border active:scale-[0.98] transition-all duration-[140ms] ease-out cursor-pointer ${
+                  className={`min-h-[42px] rounded-full text-[13.5px] font-semibold tabular-nums border active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out cursor-pointer ${
                     active
                       ? 'bg-[#059669] text-white border-[#059669]'
                       : 'bg-white text-[#151922] border-[#E8E4DC] hover:border-[#059669]/50'
@@ -598,7 +598,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
             </label>
             <div className="relative">
               <Hash
-                className="w-4 h-4 text-[#5B6270] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#5B6270] absolute left-3.5 inset-y-0 my-auto pointer-events-none"
                 strokeWidth={1.75}
               />
               <input
@@ -709,7 +709,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1 min-w-0">
                       <Tag
-                        className="w-3.5 h-3.5 text-[#5B6270] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-3.5 h-3.5 text-[#5B6270] absolute left-3 inset-y-0 my-auto pointer-events-none"
                         strokeWidth={1.75}
                       />
                       <input
@@ -781,7 +781,7 @@ export const WalletView: React.FC<WalletViewProps> = ({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full h-12 rounded-[14px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-[15px] font-semibold flex items-center justify-center gap-2 transition-all duration-[140ms] ease-out cursor-pointer disabled:opacity-60"
+            className="w-full h-12 rounded-[14px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-[15px] font-semibold flex items-center justify-center gap-2 transition-colors transition-transform duration-[140ms] ease-out cursor-pointer disabled:opacity-60"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>{submitting ? 'Verifying & Submitting...' : 'Verify & Add Funds'}</span>

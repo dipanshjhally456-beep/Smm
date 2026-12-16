@@ -600,7 +600,7 @@ export const RewardsHubView: React.FC<RewardsHubViewProps> = ({
                   type="button"
                   disabled={Boolean(buyingPlan) || isBlockedDowngrade}
                   onClick={() => void handleBuyMembership(planId)}
-                  className={`w-full min-h-[46px] px-4 py-2.5 rounded-[14px] text-[14px] font-semibold active:scale-[0.98] transition-all cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed tabular-nums ${
+                  className={`w-full min-h-[46px] px-4 py-2.5 rounded-[14px] text-[14px] font-semibold active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed tabular-nums ${
                     isUltra
                       ? 'btn-shimmer bg-[#059669] hover:bg-[#047857] text-white shadow-xs'
                       : 'bg-white hover:border-[#059669] hover:text-[#064E3B] border border-[#E8E4DC] text-[#151922]'
@@ -666,8 +666,8 @@ export const RewardsHubView: React.FC<RewardsHubViewProps> = ({
             {/* Base track line */}
             <div className="h-1.5 w-full rounded-full bg-[#E8E4DC] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#059669] transition-all duration-500"
-                style={{ width: `${ladderFillPct}%` }}
+                className="h-full w-full rounded-full bg-[#059669] origin-left transition-transform duration-500 ease-out"
+                style={{ transform: `scaleX(${Math.max(0, Math.min(1, ladderFillPct / 100))})` }}
               />
             </div>
 
@@ -947,7 +947,7 @@ export const RewardsHubView: React.FC<RewardsHubViewProps> = ({
             <button
               type="submit"
               disabled={stage === 'shaking'}
-              className="btn-shimmer min-h-[46px] px-5 py-2.5 rounded-[14px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-sm font-semibold transition-all shrink-0 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+              className="btn-shimmer min-h-[46px] px-5 py-2.5 rounded-[14px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-sm font-semibold transition-colors transition-transform duration-[140ms] ease-out shrink-0 cursor-pointer disabled:opacity-60 whitespace-nowrap"
             >
               {stage === 'shaking' ? 'Opening...' : 'Unlock'}
             </button>
@@ -988,8 +988,8 @@ export const RewardsHubView: React.FC<RewardsHubViewProps> = ({
             </div>
             <div className="h-1.5 w-full rounded-full bg-[#E8E4DC] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#059669] transition-all duration-500"
-                style={{ width: `${streakOrdersPct}%` }}
+                className="h-full w-full rounded-full bg-[#059669] origin-left transition-transform duration-500 ease-out"
+                style={{ transform: `scaleX(${Math.max(0, Math.min(1, streakOrdersPct / 100))})` }}
               />
             </div>
           </div>
@@ -1003,8 +1003,8 @@ export const RewardsHubView: React.FC<RewardsHubViewProps> = ({
             </div>
             <div className="h-1.5 w-full rounded-full bg-[#E8E4DC] overflow-hidden">
               <div
-                className="h-full rounded-full bg-[#059669] transition-all duration-500"
-                style={{ width: `${streakSpendPct}%` }}
+                className="h-full w-full rounded-full bg-[#059669] origin-left transition-transform duration-500 ease-out"
+                style={{ transform: `scaleX(${Math.max(0, Math.min(1, streakSpendPct / 100))})` }}
               />
             </div>
           </div>
@@ -1039,7 +1039,7 @@ export const RewardsHubView: React.FC<RewardsHubViewProps> = ({
             type="button"
             disabled={!weeklyStreak?.eligible || claimingStreak || stage === 'shaking'}
             onClick={() => void handleClaimStreak()}
-            className="btn-shimmer min-h-[42px] px-4 py-2 rounded-[12px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+            className="btn-shimmer min-h-[42px] px-4 py-2 rounded-[12px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors transition-transform duration-[140ms] ease-out cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
           >
             {weeklyStreak?.claimedThisWeek ? (
               <Check className="w-4 h-4" strokeWidth={2.25} />

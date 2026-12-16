@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState, useTransition } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -91,9 +91,96 @@ function renderLegIcon(label: string) {
   return <Clapperboard className="w-4 h-4 text-[#5B6270] shrink-0" strokeWidth={1.75} />;
 }
 
+interface ViralPackCardProps {
+  pack: CreatorBundle;
+  pricing: ReturnType<typeof calculatePackPricing> | null;
+  onSelect: (pack: CreatorBundle) => void;
+}
+
+const ViralPackCard = React.memo<ViralPackCardProps>(({ pack, pricing, onSelect }) => {
+  const isFeatured = Boolean(pack.featured);
+  const isAvailable = pricing ? !pricing.outOfRangeError && !pricing.isBelowProfitFloor : true;
+
+  return (
+    <article
+      className={`perf-card porcelain-card p-5 flex flex-col justify-between gap-4 min-w-0 transition-colors ${
+        isFeatured ? '!border-[1.5px] !border-[#059669]' : ''
+      }`}
+    >
+      <div className="space-y-3 min-w-0">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="text-[18px] font-bold text-[#151922] leading-snug">
+            {pack.name}
+          </h2>
+          {pricing && pricing.savingsPct > 0 && (
+            <span className="rounded-full bg-[#ECFDF5] text-[#064E3B] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums whitespace-nowrap shrink-0">
+              Save {pricing.savingsPct}%
+            </span>
+          )}
+        </div>
+
+        {/* Monochrome Lucide icons for included items */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[#151922]">
+          {pack.legs.map((leg, legIdx) => (
+            <React.Fragment key={`${pack.id}-${leg.serviceId}`}>
+              {legIdx > 0 && (
+                <span aria-hidden="true" className="text-[#E8E4DC] font-bold">
+                  ·
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5 font-medium">
+                {renderLegIcon(leg.label)}
+                <span>
+                  {legIdx > 0 ? `+ ${leg.label}` : leg.label}
+                </span>
+              </span>
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+
+      {/* Divider + Price & CTA */}
+      <div className="pt-3.5 border-t border-[#E8E4DC] flex items-center justify-between gap-3">
+        <div className="flex items-baseline gap-2 min-w-0 tabular-nums">
+          <span className="text-[24px] font-bold text-[#151922] leading-none">
+            {pricing ? formatInr(pricing.bundlePricePaise, false) : '—'}
+          </span>
+          {pricing && pricing.savingsPaise > 0 && (
+            <span className="text-xs text-[#5B6270] line-through">
+              {formatInr(pricing.normalTotalPaise, false)}
+            </span>
+          )}
+        </div>
+
+        {isFeatured ? (
+          <button
+            type="button"
+            disabled={!isAvailable}
+            onClick={() => onSelect(pack)}
+            className="min-h-[44px] px-5 rounded-[12px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-[14px] font-semibold transition-colors transition-transform duration-[140ms] ease-out cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+          >
+            Order Pack
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!isAvailable}
+            onClick={() => onSelect(pack)}
+            className="min-h-[40px] px-4 rounded-[12px] bg-white border border-[#E8E4DC] hover:border-[#059669] active:scale-[0.98] text-[#151922] text-[14px] font-semibold transition-colors transition-transform duration-[140ms] ease-out cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
+          >
+            Select
+          </button>
+        )}
+      </div>
+    </article>
+  );
+});
+
+ViralPackCard.displayName = 'ViralPackCard';
+
 /**
  * Screen 3 — Viral Packs (`Packs` Tab)
- * - Layer 2 Floating Liquid Glass Platform Filter Pill
+ * - In-Flow Porcelain Platform Filter Pill (zero scroll backdrop-filter overhead)
  * - Layer 1 Opaque #FFFFFF Pack Cards (1.5px solid #059669 featured Mega Viral Pack)
  * - Real dynamic pricing bound strictly to verified active services + +35% profit floor
  * - Expandable All Curated Services catalog below for full 842+ service access
@@ -112,6 +199,7 @@ export const ViralPacksView: React.FC<ViralPacksViewProps> = ({
   onPlaceBundle,
 }) => {
   const [platformFilter, setPlatformFilter] = useState<PackPlatformFilter>('All');
+  const [, startFilterTransition] = useTransition();
   const [showAllCatalog, setShowAllCatalog] = useState(false);
 
   // Bundle checkout modal state
@@ -167,7 +255,7 @@ export const ViralPacksView: React.FC<ViralPacksViewProps> = ({
     return CREATOR_BUNDLES.filter((p) => p.platform === platformFilter);
   }, [platformFilter]);
 
-  const openPackModal = (pack: CreatorBundle) => {
+  const openPackModal = useCallback((pack: CreatorBundle) => {
     setActivePack(pack);
     setPackLink('');
     setVerifyResult(null);
@@ -175,7 +263,7 @@ export const ViralPacksView: React.FC<ViralPacksViewProps> = ({
     setInsufficientFunds(false);
     setLaunchedSummary(null);
     idempotencyKeyRef.current = createClientIdempotencyKey('pack');
-  };
+  }, []);
 
   const closePackModal = () => {
     if (placing) return;
@@ -260,10 +348,10 @@ export const ViralPacksView: React.FC<ViralPacksViewProps> = ({
 
   return (
     <div className="space-y-5 min-w-0">
-      {/* Layer 2 — Floating Liquid Glass Platform Filter Pill */}
+      {/* In-Flow Porcelain Platform Filter Pill (zero backdrop-filter cost during scroll) */}
       <nav
         aria-label="Filter viral packs by platform"
-        className="liquid-glass rounded-full p-1.5 flex items-center gap-1 overflow-x-auto"
+        className="porcelain-pill rounded-full p-1.5 flex items-center gap-1 overflow-x-auto"
       >
         {(['All', 'Instagram', 'YouTube', 'Facebook'] as PackPlatformFilter[]).map((plat) => {
           const active = platformFilter === plat;
@@ -271,8 +359,8 @@ export const ViralPacksView: React.FC<ViralPacksViewProps> = ({
             <button
               key={plat}
               type="button"
-              onClick={() => setPlatformFilter(plat)}
-              className={`min-h-[38px] flex-1 px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] transition-all duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              onClick={() => startFilterTransition(() => setPlatformFilter(plat))}
+              className={`min-h-[38px] flex-1 px-3.5 py-1.5 rounded-full text-[13px] font-medium whitespace-nowrap shrink-0 cursor-pointer active:scale-[0.98] transition-colors transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 active
                   ? 'bg-[#059669] text-white font-semibold shadow-xs'
                   : 'text-[#5B6270] hover:text-[#151922]'
@@ -315,86 +403,14 @@ export const ViralPacksView: React.FC<ViralPacksViewProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredPacks.map((pack) => {
-            const pricing = packPricingsById[pack.id];
-            const isFeatured = Boolean(pack.featured);
-            const isAvailable = pricing ? !pricing.outOfRangeError && !pricing.isBelowProfitFloor : true;
-
-            return (
-              <article
-                key={pack.id}
-                className={`porcelain-card p-5 flex flex-col justify-between gap-4 min-w-0 transition-colors ${
-                  isFeatured ? '!border-[1.5px] !border-[#059669]' : ''
-                }`}
-              >
-                <div className="space-y-3 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="text-[18px] font-bold text-[#151922] leading-snug">
-                      {pack.name}
-                    </h2>
-                    {pricing && pricing.savingsPct > 0 && (
-                      <span className="rounded-full bg-[#ECFDF5] text-[#064E3B] px-2.5 py-0.5 text-[11px] font-semibold tabular-nums whitespace-nowrap shrink-0">
-                        Save {pricing.savingsPct}%
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Monochrome Lucide icons for included items */}
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-[#151922]">
-                    {pack.legs.map((leg, legIdx) => (
-                      <React.Fragment key={`${pack.id}-${leg.serviceId}`}>
-                        {legIdx > 0 && (
-                          <span aria-hidden="true" className="text-[#E8E4DC] font-bold">
-                            ·
-                          </span>
-                        )}
-                        <span className="inline-flex items-center gap-1.5 font-medium">
-                          {renderLegIcon(leg.label)}
-                          <span>
-                            {legIdx > 0 ? `+ ${leg.label}` : leg.label}
-                          </span>
-                        </span>
-                      </React.Fragment>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Divider + Price & CTA */}
-                <div className="pt-3.5 border-t border-[#E8E4DC] flex items-center justify-between gap-3">
-                  <div className="flex items-baseline gap-2 min-w-0 tabular-nums">
-                    <span className="text-[24px] font-bold text-[#151922] leading-none">
-                      {pricing ? formatInr(pricing.bundlePricePaise, false) : '—'}
-                    </span>
-                    {pricing && pricing.savingsPaise > 0 && (
-                      <span className="text-xs text-[#5B6270] line-through">
-                        {formatInr(pricing.normalTotalPaise, false)}
-                      </span>
-                    )}
-                  </div>
-
-                  {isFeatured ? (
-                    <button
-                      type="button"
-                      disabled={!isAvailable}
-                      onClick={() => openPackModal(pack)}
-                      className="min-h-[44px] px-5 rounded-[12px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-[14px] font-semibold transition-all duration-[140ms] ease-out cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
-                    >
-                      Order Pack
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={!isAvailable}
-                      onClick={() => openPackModal(pack)}
-                      className="min-h-[40px] px-4 rounded-[12px] bg-white border border-[#E8E4DC] hover:border-[#059669] active:scale-[0.98] text-[#151922] text-[14px] font-semibold transition-all duration-[140ms] ease-out cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0"
-                    >
-                      Select
-                    </button>
-                  )}
-                </div>
-              </article>
-            );
-          })}
+          {filteredPacks.map((pack) => (
+            <ViralPackCard
+              key={pack.id}
+              pack={pack}
+              pricing={packPricingsById[pack.id] ?? null}
+              onSelect={openPackModal}
+            />
+          ))}
         </div>
       )}
 
@@ -537,7 +553,7 @@ export const ViralPacksView: React.FC<ViralPacksViewProps> = ({
                     <div className="flex items-center gap-2">
                       <div className="relative flex-1 min-w-0">
                         <Link2
-                          className="w-4 h-4 text-[#5B6270] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                          className="w-4 h-4 text-[#5B6270] absolute left-3.5 inset-y-0 my-auto pointer-events-none"
                           strokeWidth={1.75}
                         />
                         <input
@@ -637,7 +653,7 @@ export const ViralPacksView: React.FC<ViralPacksViewProps> = ({
                       type="button"
                       disabled={verifying || placing || !packLink.trim()}
                       onClick={() => void handleVerifyAndLaunch()}
-                      className="w-full h-12 rounded-[14px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-[14px] font-semibold flex items-center justify-center gap-2 transition-all duration-[140ms] ease-out cursor-pointer disabled:opacity-55 tabular-nums"
+                      className="w-full h-12 rounded-[14px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-[14px] font-semibold flex items-center justify-center gap-2 transition-colors transition-transform duration-[140ms] ease-out cursor-pointer disabled:opacity-55 tabular-nums"
                     >
                       {verifying || placing ? (
                         <Loader2 className="w-4 h-4 animate-spin" />

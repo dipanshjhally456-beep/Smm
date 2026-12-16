@@ -1,4 +1,4 @@
-import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -91,13 +91,13 @@ const PickerServiceOptionCard = React.memo<PickerServiceOptionCardProps>(
     const svcLinkMeta = getLinkTypeMeta(svcLinkType);
     const badgeClass =
       svcLinkMeta.badgeTone === 'coral'
-        ? 'bg-[#FFF7ED] border-[#EA580C]/35 text-[#9A3412]'
+        ? 'bg-[#FFF7ED] border-[rgba(234,88,12,0.35)] text-[#9A3412]'
         : svcLinkMeta.badgeTone === 'indigo'
-          ? 'bg-[#EEF2FF] border-[#4F46E5]/30 text-[#3730A3]'
+          ? 'bg-[#EEF2FF] border-[rgba(79,70,229,0.30)] text-[#3730A3]'
           : svcLinkMeta.badgeTone === 'amber'
-            ? 'bg-[#FFFBEB] border-[#D97706]/35 text-[#92400E]'
+            ? 'bg-[#FFFBEB] border-[rgba(217,119,6,0.35)] text-[#92400E]'
             : svcLinkMeta.badgeTone === 'emerald'
-              ? 'bg-[#ECFDF5] border-[#059669]/30 text-[#064E3B]'
+              ? 'bg-[#ECFDF5] border-[rgba(5,150,105,0.30)] text-[#064E3B]'
               : 'bg-[#F8F7F4] border-[#E5E1D8] text-[#5A6170]';
 
     return (
@@ -109,10 +109,10 @@ const PickerServiceOptionCard = React.memo<PickerServiceOptionCardProps>(
         style={
           idx < 10 ? ({ '--stagger-delay': `${idx * 24}ms` } as React.CSSProperties) : undefined
         }
-        className={`list-item-virtual ${idx < 10 ? 'animate-card-enter ' : ''}w-full text-left p-4 sm:p-4.5 rounded-2xl border transition-all active:scale-[0.98] cursor-pointer space-y-2.5 ${
+        className={`perf-card ${idx < 10 ? 'animate-card-enter ' : ''}w-full text-left p-4 sm:p-4.5 rounded-2xl border transition-colors transition-transform duration-[140ms] ease-out active:scale-[0.98] cursor-pointer space-y-2.5 ${
           isSelected
-            ? 'bg-[#ECFDF5]/80 border-[#059669] ring-1 ring-[#059669]/25'
-            : 'bg-white border-[#E5E1D8] hover:border-[#059669]/45'
+            ? 'bg-[rgba(236,253,245,0.80)] border-[#059669] ring-1 ring-[rgba(5,150,105,0.25)]'
+            : 'bg-white border-[#E5E1D8] hover:border-[rgba(5,150,105,0.45)]'
         }`}
       >
         <div className="flex items-start gap-3 min-w-0">
@@ -265,13 +265,13 @@ function createClientIdempotencyKey(prefix: string): string {
 function getLinkTypeBadgeClass(tone: LinkTypeMeta['badgeTone']): string {
   switch (tone) {
     case 'coral':
-      return 'bg-[#FFF7ED] border-[#EA580C]/35 text-[#9A3412]';
+      return 'bg-[#FFF7ED] border-[rgba(234,88,12,0.35)] text-[#9A3412]';
     case 'indigo':
-      return 'bg-[#EEF2FF] border-[#4F46E5]/30 text-[#3730A3]';
+      return 'bg-[#EEF2FF] border-[rgba(79,70,229,0.30)] text-[#3730A3]';
     case 'amber':
-      return 'bg-[#FFFBEB] border-[#D97706]/35 text-[#92400E]';
+      return 'bg-[#FFFBEB] border-[rgba(217,119,6,0.35)] text-[#92400E]';
     case 'emerald':
-      return 'bg-[#ECFDF5] border-[#059669]/30 text-[#064E3B]';
+      return 'bg-[#ECFDF5] border-[rgba(5,150,105,0.30)] text-[#064E3B]';
     default:
       return 'bg-[#F8F7F4] border-[#E5E1D8] text-[#5A6170]';
   }
@@ -292,7 +292,7 @@ function suggestProfileLabel(url: string): string {
   return 'Creator Link';
 }
 
-export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
+export const PlaceOrderView = React.memo<PlaceOrderViewProps>(({
   user,
   services,
   selectedPlatform,
@@ -317,9 +317,19 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
   onPlaceMassOrder,
 }) => {
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [, startFilterTransition] = useTransition();
   useEffect(() => {
-    const timer = window.setInterval(() => setNowMs(Date.now()), 60_000);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(() => {
+      if (!document.hidden) setNowMs(Date.now());
+    }, 60_000);
+    const onVisibilityChange = () => {
+      if (!document.hidden) setNowMs(Date.now());
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
   }, []);
 
   const [dripFeed, setDripFeed] = useState(false);
@@ -1276,10 +1286,10 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
       {/* Editorial Founder Signature Card (Signed-In ONLY — Layer 1 Opaque Porcelain) */}
       <MeetTheFounderSection whatsappSupport={whatsappSupport} />
 
-      {/* Layer 2 Floating Liquid Glass 4-Step Visual Stepper Pill */}
+      {/* In-Flow Porcelain 4-Step Visual Stepper Pill (zero backdrop-filter cost during scroll) */}
       <nav
         aria-label="4-step order progress"
-        className="liquid-glass rounded-full px-2 py-1.5"
+        className="porcelain-pill rounded-full px-2 py-1.5"
       >
         <ol className="flex items-center justify-between gap-0.5 text-[12px] font-medium">
           {stepperItems.map((step, idx) => {
@@ -1298,7 +1308,7 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                         scrollToOrderStep(step.id);
                       }
                     }}
-                    className={`w-full min-h-[36px] px-2 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-[12px] font-semibold flex items-center justify-center gap-1 transition-all whitespace-nowrap ${
+                    className={`w-full min-h-[36px] px-2 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-[12px] font-semibold flex items-center justify-center gap-1 transition-colors transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] whitespace-nowrap ${
                       isActive
                         ? 'bg-[#059669] text-white shadow-xs'
                         : isCompleted
@@ -1517,17 +1527,19 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                     key={platform}
                     type="button"
                     onClick={() => {
-                      onSelectPlatform(platform);
-                      setSelectedBucket('All');
-                      setServiceSearch('');
-                      setPickerExpanded(true);
-                      setFocusedStep(1);
-                      setAutoDetectedMsg(null);
-                      const first = services.find((s) => s.platform === platform);
-                      if (first) onSelectService(first.id);
+                      startFilterTransition(() => {
+                        onSelectPlatform(platform);
+                        setSelectedBucket('All');
+                        setServiceSearch('');
+                        setPickerExpanded(true);
+                        setFocusedStep(1);
+                        setAutoDetectedMsg(null);
+                        const first = services.find((s) => s.platform === platform);
+                        if (first) onSelectService(first.id);
+                      });
                     }}
                     aria-pressed={isSelected}
-                    className={`min-h-[40px] flex-1 min-w-[92px] px-3 py-1.5 rounded-full text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer whitespace-nowrap ${
+                    className={`min-h-[40px] flex-1 min-w-[92px] px-3 py-1.5 rounded-full text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] cursor-pointer whitespace-nowrap ${
                       isSelected
                         ? 'bg-[#059669] text-white shadow-xs'
                         : 'text-[#5B6270] hover:text-[#151922]'
@@ -1558,30 +1570,32 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                         role="tab"
                         aria-selected={active}
                         onClick={() => {
-                          setSelectedBucket(chip.id);
-                          setPickerExpanded(true);
-                          setFocusedStep(1);
-                          if (chip.id !== 'All' && getPlatformPickerBucket(activeService) !== chip.id) {
-                            const topInBucket = pickFirstOrderTopServices(
-                              services,
-                              selectedPlatform,
-                              1,
-                              chip.id,
-                            )[0];
-                            const firstInBucket =
-                              topInBucket ||
-                              platformServices.find(
-                                (s) => getPlatformPickerBucket(s) === chip.id,
-                              );
-                            if (firstInBucket) {
-                              onSelectService(firstInBucket.id);
-                              if (quantity < firstInBucket.minQty) {
-                                onQuantityChange(firstInBucket.minQty);
+                          startFilterTransition(() => {
+                            setSelectedBucket(chip.id);
+                            setPickerExpanded(true);
+                            setFocusedStep(1);
+                            if (chip.id !== 'All' && getPlatformPickerBucket(activeService) !== chip.id) {
+                              const topInBucket = pickFirstOrderTopServices(
+                                services,
+                                selectedPlatform,
+                                1,
+                                chip.id,
+                              )[0];
+                              const firstInBucket =
+                                topInBucket ||
+                                platformServices.find(
+                                  (s) => getPlatformPickerBucket(s) === chip.id,
+                                );
+                              if (firstInBucket) {
+                                onSelectService(firstInBucket.id);
+                                if (quantity < firstInBucket.minQty) {
+                                  onQuantityChange(firstInBucket.minQty);
+                                }
                               }
                             }
-                          }
+                          });
                         }}
-                        className={`min-h-[38px] px-3 py-1 rounded-full text-xs font-semibold border transition-all active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[38px] px-3 py-1 rounded-full text-xs font-semibold border transition-colors transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer ${
                           active
                             ? 'bg-[#064E3B] text-white border-[#064E3B]'
                             : 'bg-[#F8F7F4] text-[#5A6170] border-[#E5E1D8] hover:border-[#059669]/50'
@@ -1625,7 +1639,7 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                             setFocusedStep(2);
                           }}
                           style={{ '--stagger-delay': `${idx * 45}ms` } as React.CSSProperties}
-                          className={`animate-card-enter shrink-0 w-[230px] sm:w-auto min-h-[84px] text-left rounded-2xl border p-3.5 transition-all active:scale-[0.98] cursor-pointer flex flex-col justify-between gap-2 ${
+                          className={`animate-card-enter shrink-0 w-[230px] sm:w-auto min-h-[84px] text-left rounded-2xl border p-3.5 transition-colors transition-transform duration-[140ms] ease-out active:scale-[0.98] cursor-pointer flex flex-col justify-between gap-2 ${
                             isPicked
                               ? 'bg-[#ECFDF5] border-[#059669] ring-1 ring-[#059669]/25'
                               : 'bg-[#F8F7F4] border-[#E5E1D8] hover:border-[#059669]/50 hover:bg-white'
@@ -1656,7 +1670,7 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                     setPickerExpanded(true);
                     setFocusedStep(1);
                   }}
-                  className="w-full text-left p-4 sm:p-5 rounded-2xl border bg-[#ECFDF5]/80 border-[#059669] ring-1 ring-[#059669]/20 transition-all active:scale-[0.98] cursor-pointer space-y-2.5"
+                  className="w-full text-left p-4 sm:p-5 rounded-2xl border bg-[rgba(236,253,245,0.80)] border-[#059669] ring-1 ring-[rgba(5,150,105,0.20)] transition-colors transition-transform duration-[140ms] ease-out active:scale-[0.98] cursor-pointer space-y-2.5"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
@@ -1676,13 +1690,13 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                       </div>
                     </div>
                   </div>
-                  <div className="pl-8 flex items-center justify-between gap-2">
+                  <div className="pl-8 flex flex-wrap items-center justify-between gap-2 min-w-0">
                     <span
-                      className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold tabular-nums whitespace-nowrap ${getLinkTypeBadgeClass(activeLinkTypeMeta.badgeTone)}`}
+                      className={`inline-flex items-center max-w-full rounded-full border px-3 py-1 text-xs font-bold tabular-nums leading-snug ${getLinkTypeBadgeClass(activeLinkTypeMeta.badgeTone)}`}
                     >
                       {activeLinkTypeMeta.badgeLabel} · {formatPer1kRate(activeService.effectiveSellPer1kPaise)}/1K
                     </span>
-                    <span className="text-xs font-semibold text-[#064E3B] whitespace-nowrap">
+                    <span className="text-xs font-semibold text-[#064E3B] whitespace-nowrap shrink-0">
                       Tap to switch
                     </span>
                   </div>
@@ -1691,7 +1705,7 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                 <div className="space-y-3">
                   {/* Inline Search Input */}
                   <div className="relative">
-                    <Search className="w-4 h-4 text-[#8A919E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-[#8A919E] absolute left-3.5 inset-y-0 my-auto pointer-events-none" />
                     <input
                       type="search"
                       aria-label={`Search ${selectedPlatform} services`}
@@ -1729,7 +1743,7 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                           <button
                             type="button"
                             onClick={() => setPickerVisibleCount((prev) => prev + PICKER_PAGE_SIZE)}
-                            className="min-h-[40px] px-4 rounded-xl bg-[#F8F7F4] hover:bg-[#ECFDF5] border border-[#E5E1D8] hover:border-[#059669]/40 text-xs font-semibold text-[#064E3B] active:scale-[0.98] cursor-pointer transition-all"
+                            className="min-h-[40px] px-4 rounded-xl bg-[#F8F7F4] hover:bg-[#ECFDF5] border border-[#E5E1D8] hover:border-[#059669]/40 text-xs font-semibold text-[#064E3B] active:scale-[0.98] cursor-pointer transition-colors transition-transform duration-[140ms] ease-out"
                           >
                             Show More ({filteredPlatformServices.length - pickerVisibleCount} remaining)
                           </button>
@@ -1922,7 +1936,7 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                   <div className="flex items-center gap-2">
                     <div className="relative flex-1 min-w-0">
                       <Link2
-                        className="w-4 h-4 text-[#5B6270] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-4 h-4 text-[#5B6270] absolute left-3.5 inset-y-0 my-auto pointer-events-none"
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
@@ -2167,7 +2181,7 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                       key={preset}
                       type="button"
                       onClick={() => applyQuantity(preset)}
-                      className={`min-h-[44px] px-2 rounded-xl text-xs font-bold tabular-nums border active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[44px] px-2 rounded-xl text-xs font-bold tabular-nums border active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out cursor-pointer whitespace-nowrap ${
                         active
                           ? 'bg-[#059669] text-white border-[#059669] shadow-2xs'
                           : 'bg-[#F8F7F4] text-[#151922] border-[#E5E1D8] hover:border-[#059669]/50'
@@ -2227,7 +2241,7 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                   type="button"
                   onClick={() => applyQuantity(activeService.maxQty)}
                   title={`Fill service maximum: ${activeService.maxQty.toLocaleString('en-IN')}`}
-                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-all cursor-pointer tabular-nums min-w-0 ${
+                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.98] transition-colors transition-transform duration-[140ms] ease-out cursor-pointer tabular-nums min-w-0 ${
                     !isQtyEmpty && quantity === activeService.maxQty
                       ? 'bg-[#064E3B] text-white border-[#064E3B] shadow-2xs'
                       : 'bg-white hover:bg-[#ECFDF5]/80 text-[#064E3B] border-[#E5E1D8] hover:border-[#059669]/45'
@@ -2252,7 +2266,7 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                       ? `Fill highest quantity affordable with your wallet (${maxAffordableQty.toLocaleString('en-IN')})`
                       : walletTooLowForMinTooltip
                   }
-                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-all tabular-nums min-w-0 ${
+                  className={`min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors transition-transform duration-[140ms] ease-out tabular-nums min-w-0 ${
                     maxAffordableQty === null
                       ? 'bg-[#F8F7F4] text-[#8A919E] border-[#E5E1D8] opacity-70 cursor-not-allowed'
                       : !isQtyEmpty && quantity === maxAffordableQty
@@ -2285,7 +2299,7 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
                     onClick={() =>
                       applyQuantity(isQtyBelowMin ? activeService.minQty : activeService.maxQty)
                     }
-                    className="min-h-[34px] px-3 py-1 rounded-full bg-[#EA580C] hover:bg-[#C2410C] active:scale-[0.98] text-white text-xs font-bold tabular-nums cursor-pointer transition-all whitespace-nowrap shrink-0"
+                    className="min-h-[34px] px-3 py-1 rounded-full bg-[#EA580C] hover:bg-[#C2410C] active:scale-[0.98] text-white text-xs font-bold tabular-nums cursor-pointer transition-colors transition-transform duration-[140ms] ease-out whitespace-nowrap shrink-0"
                   >
                     {isQtyBelowMin
                       ? `Set to Min (${formatCompactQtyLabel(activeService.minQty)})`
@@ -2514,9 +2528,9 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
               </div>
               <div className="h-1.5 rounded-full bg-[#E5E1D8] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-[#059669] transition-all duration-300"
+                  className="h-full w-full rounded-full bg-[#059669] origin-left transition-transform duration-300 ease-out"
                   style={{
-                    width: `${Math.max(4, membershipBeatsLadder ? godCrownProgressPct : spendLadder.progressPct)}%`,
+                    transform: `scaleX(${Math.max(0.04, Math.min(1, (membershipBeatsLadder ? godCrownProgressPct : spendLadder.progressPct) / 100))})`,
                   }}
                 />
               </div>
@@ -2524,7 +2538,7 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
 
             <button
               type="submit"
-              className="btn-shimmer w-full min-h-[48px] px-5 py-3 rounded-[14px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white font-semibold text-[15px] flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer tabular-nums"
+              className="btn-shimmer w-full min-h-[48px] px-5 py-3 rounded-[14px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white font-semibold text-[15px] flex items-center justify-center gap-2 shadow-sm transition-colors transition-transform duration-[140ms] ease-out cursor-pointer tabular-nums"
             >
               <span>
                 {orderMode === 'mass'
@@ -2538,7 +2552,7 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenAddFunds}
-                className="w-full min-h-[44px] px-4 py-2.5 rounded-[14px] border border-[#059669]/35 bg-[#ECFDF5] hover:bg-[#D1FAE5] active:scale-[0.98] text-[#064E3B] font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-[14px] border border-[#059669]/35 bg-[#ECFDF5] hover:bg-[#D1FAE5] active:scale-[0.98] text-[#064E3B] font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors transition-transform duration-[140ms] ease-out cursor-pointer"
               >
                 <Wallet className="w-4 h-4" strokeWidth={1.75} />
                 <span>Add Funds via 0%-Fee UPI (Min ₹29)</span>
@@ -2977,4 +2991,6 @@ export const PlaceOrderView: React.FC<PlaceOrderViewProps> = ({
 
     </div>
   );
-};
+});
+
+PlaceOrderView.displayName = 'PlaceOrderView';

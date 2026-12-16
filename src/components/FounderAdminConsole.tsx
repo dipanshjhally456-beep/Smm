@@ -993,7 +993,7 @@ export const FounderAdminConsole: React.FC<FounderAdminConsoleProps> = ({
   ];
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip bg-[#F8F7F4] text-[#151922] pb-16">
+    <div className="app-shell-x min-h-screen w-full bg-[#F8F7F4] text-[#151922] pb-16">
       {/* Subtle Top Scroll-Edge Fade Mask */}
       <div className="scroll-edge-top" aria-hidden="true" />
 
@@ -1166,10 +1166,10 @@ export const FounderAdminConsole: React.FC<FounderAdminConsoleProps> = ({
           </button>
         </section>
 
-        {/* Layer 2 Floating Liquid Glass 6-Tab Bar */}
+        {/* In-Flow Porcelain 6-Tab Bar (zero scroll backdrop-filter overhead) */}
         <nav
           aria-label="Founder Console Tabs"
-          className="liquid-glass rounded-full p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar"
+          className="porcelain-pill rounded-full p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar"
         >
           {tabs.map((t) => {
             const active = tab === t.id;
@@ -1178,7 +1178,7 @@ export const FounderAdminConsole: React.FC<FounderAdminConsoleProps> = ({
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                className={`min-h-[40px] px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors transition-transform duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
                   active
                     ? 'bg-[#059669] text-white shadow-xs'
                     : 'text-[#5B6270] hover:text-[#151922]'
@@ -1332,7 +1332,7 @@ export const FounderAdminConsole: React.FC<FounderAdminConsoleProps> = ({
                             type="button"
                             onClick={() => void handleApprove(dep.utr)}
                             disabled={busyKey === `approve-${dep.utr}`}
-                            className="min-h-[44px] px-4 rounded-[12px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 transition-all"
+                            className="min-h-[44px] px-4 rounded-[12px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 transition-colors transition-transform duration-[140ms] ease-out"
                           >
                             <span>
                               {busyKey === `approve-${dep.utr}` ? 'Crediting...' : 'Approve'}
@@ -1342,7 +1342,7 @@ export const FounderAdminConsole: React.FC<FounderAdminConsoleProps> = ({
                             type="button"
                             onClick={() => void handleReject(dep.utr)}
                             disabled={busyKey === `reject-${dep.utr}`}
-                            className="min-h-[44px] px-4 rounded-[12px] bg-white hover:bg-[#FFF7ED] border border-[#E8E4DC] hover:border-[#EA580C]/40 text-[#151922] hover:text-[#C2410C] text-[13px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-60 transition-all"
+                            className="min-h-[44px] px-4 rounded-[12px] bg-white hover:bg-[#FFF7ED] border border-[#E8E4DC] hover:border-[#EA580C]/40 text-[#151922] hover:text-[#C2410C] text-[13px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-60 transition-colors transition-transform duration-[140ms] ease-out"
                           >
                             <span>Reject</span>
                           </button>
@@ -2044,7 +2044,7 @@ export const FounderAdminConsole: React.FC<FounderAdminConsoleProps> = ({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="relative flex-1 sm:flex-none sm:w-64">
-                    <Search className="w-4 h-4 text-[#5A6170] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-[#5A6170] absolute left-3 inset-y-0 my-auto pointer-events-none" />
                     <input
                       type="search"
                       aria-label="Filter pricing services"
@@ -2307,7 +2307,7 @@ export const FounderAdminConsole: React.FC<FounderAdminConsoleProps> = ({
               {/* Search + Segmented Filters */}
               <div className="space-y-2.5">
                 <div className="relative">
-                  <Search className="w-4 h-4 text-[#5A6170] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search className="w-4 h-4 text-[#5A6170] absolute left-3.5 inset-y-0 my-auto pointer-events-none" />
                   <input
                     type="search"
                     aria-label="Search users by name, email, or referral code"
@@ -3006,7 +3006,7 @@ export const FounderAdminConsole: React.FC<FounderAdminConsoleProps> = ({
               <>
                 <div className="px-5 py-3 border-b border-[#E5E1D8]/70 bg-[#F8F7F4]/60 space-y-2.5 shrink-0">
                   <div className="relative">
-                    <Search className="w-4 h-4 text-[#8A919E] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-[#8A919E] absolute left-3.5 inset-y-0 my-auto pointer-events-none" />
                     <input
                       type="search"
                       aria-label="Search live wholesale services"

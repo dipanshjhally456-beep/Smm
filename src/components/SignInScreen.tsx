@@ -208,7 +208,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
   }, [platformFiltered, selectedSubCategory, previewQuery]);
 
   return (
-    <div className="min-h-screen w-full bg-[#F8F7F4] text-[#151922] flex flex-col justify-center overflow-x-clip">
+    <div className="app-shell-x min-h-screen w-full bg-[#F8F7F4] text-[#151922] flex flex-col justify-center">
       <div className="w-full max-w-[420px] mx-auto px-5 py-10 flex flex-col">
         {inAppSocialBrowser && (
           <div
@@ -261,7 +261,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
               type="button"
               onClick={onGoogleSignIn}
               disabled={signingIn}
-              className="w-full h-12 px-5 rounded-[14px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-[15px] font-semibold flex items-center justify-center gap-2.5 transition-all duration-[140ms] ease-out cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#059669]"
+              className="w-full h-12 px-5 rounded-[14px] bg-[#059669] hover:bg-[#047857] active:scale-[0.98] text-white text-[15px] font-semibold flex items-center justify-center gap-2.5 transition-colors transition-transform duration-[140ms] ease-out cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#059669]"
             >
               {signingIn ? (
                 <Loader2 className="w-5 h-5 animate-spin shrink-0" strokeWidth={1.75} />
@@ -410,7 +410,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
             <div className="px-5 pt-3.5 pb-3 border-b border-[#E8E4DC] space-y-2.5 shrink-0 bg-[#F8F7F4]">
               <div className="relative">
                 <Search
-                  className="w-4 h-4 text-[#5B6270] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-[#5B6270] absolute left-3.5 inset-y-0 my-auto pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <input

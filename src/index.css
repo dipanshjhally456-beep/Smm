@@ -3,7 +3,7 @@
 @theme {
   --font-serif: "Fraunces", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "Plus Jakarta Sans", ui-monospace, SFMono-Regular, monospace;
   --color-alabaster: #F8F7F4;
   --color-porcelain: #FFFFFF;
   --color-sand-border: #E8E4DC;
@@ -19,11 +19,12 @@
   --color-coral-text: #C2410C;
 }
 
-/* Strict Mobile Zero-Clipping CSS Rules */
+/* Strict Mobile Zero-Clipping CSS Rules (progressive fallback for Chrome < 90 & iOS < 16) */
 html,
 body {
   width: 100%;
   max-width: 100%;
+  overflow-x: hidden;
   overflow-x: clip;
   background-color: #F8F7F4;
   color: #151922;
@@ -31,10 +32,18 @@ body {
   line-height: 1.5;
 }
 
-#root {
+#root,
+.app-shell-x {
   width: 100%;
   max-width: 100%;
+  overflow-x: hidden;
   overflow-x: clip;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 .grid > * {
@@ -58,16 +67,43 @@ body {
   box-shadow: 0 1px 2px rgba(21, 25, 34, 0.04), 0 8px 24px rgba(21, 25, 34, 0.04);
 }
 
-/* LAYER 2 — Floating Functional Chrome (Apple Liquid Glass ONLY here) */
+/* LAYER 2 — Floating Functional Chrome: Crisp Porcelain Base + Apple Liquid Glass via @supports */
 .liquid-glass {
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(24px) saturate(150%);
-  -webkit-backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.88);
+  background: #FFFFFF;
+  border: 1px solid #E8E4DC;
+  box-shadow: 0 8px 24px rgba(21, 25, 34, 0.08);
+  transform: translateZ(0);
+  contain: layout style;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass {
+    background: rgba(255, 255, 255, 0.80);
+    backdrop-filter: blur(12px) saturate(130%);
+    -webkit-backdrop-filter: blur(12px) saturate(130%);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      0 8px 28px rgba(21, 25, 34, 0.08),
+      0 1px 3px rgba(21, 25, 34, 0.05);
+  }
+
+  @media (min-width: 1024px) {
+    .liquid-glass {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+    }
+  }
+}
+
+/* In-flow non-sticky pill chrome (matches Liquid Glass look without extra backdrop-filter cost) */
+.porcelain-pill {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #E8E4DC;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 8px 28px rgba(21, 25, 34, 0.08),
-    0 1px 3px rgba(21, 25, 34, 0.05);
+    inset 0 1px 0 #FFFFFF,
+    0 4px 14px rgba(21, 25, 34, 0.05);
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -102,6 +138,11 @@ body {
 .list-item-virtual {
   content-visibility: auto;
   contain-intrinsic-size: auto 96px;
+}
+
+.perf-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 160px;
 }
 
 /* Custom Range Slider in Forest Emerald */
@@ -179,13 +220,23 @@ input[type="range"].emerald-slider::-moz-range-thumb {
   animation: confetti-fall var(--fall-dur, 1.8s) cubic-bezier(0.22, 1, 0.36, 1) var(--fall-delay, 0s) forwards;
 }
 
-/* Low API balance warning pulse strictly for Founder Console critical threshold (<₹150) */
+/* Low API balance warning pulse strictly for Founder Console critical threshold (<₹150) — GPU opacity only */
 @keyframes alert-border {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0.35); }
-  50% { box-shadow: 0 0 0 6px rgba(234, 88, 12, 0); }
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.2; }
 }
 
 .animate-alert-ring {
+  position: relative;
+}
+
+.animate-alert-ring::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid rgba(234, 88, 12, 0.45);
+  pointer-events: none;
   animation: alert-border 1.6s ease-in-out infinite;
 }
 
@@ -374,7 +425,7 @@ input[type="range"].emerald-slider::-moz-range-thumb {
     rgba(5, 150, 105, 0) 100%
   );
   transform: translate3d(-110%, 0, 0);
-  animation: founder-hairline-sweep 6.4s cubic-bezier(0.22, 1, 0.36, 1) 0.9s infinite;
+  animation: founder-hairline-sweep 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.35s 1 forwards;
 }
 
 @keyframes emerald-calm-pulse {
@@ -392,12 +443,20 @@ input[type="range"].emerald-slider::-moz-range-thumb {
   animation: emerald-calm-pulse 2.8s ease-in-out infinite;
 }
 
-/* Gentle Daylight Shimmer Sweep on Primary Emerald CTAs */
+/* Gentle Daylight Shimmer Sweep on Primary Emerald CTAs (plays once on mount + on hover — zero idle GPU drain) */
 @keyframes cta-shimmer-sweep {
   0% {
+    opacity: 0;
     transform: translate3d(-140%, 0, 0) skewX(-18deg);
   }
-  45%, 100% {
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
     transform: translate3d(260%, 0, 0) skewX(-18deg);
   }
 }
@@ -413,6 +472,7 @@ input[type="range"].emerald-slider::-moz-range-thumb {
   inset: 0;
   width: 42%;
   pointer-events: none;
+  opacity: 0;
   background: linear-gradient(
     90deg,
     rgba(255, 255, 255, 0) 0%,
@@ -420,7 +480,11 @@ input[type="range"].emerald-slider::-moz-range-thumb {
     rgba(255, 255, 255, 0) 100%
   );
   transform: translate3d(-140%, 0, 0) skewX(-18deg);
-  animation: cta-shimmer-sweep 4.2s cubic-bezier(0.22, 1, 0.36, 1) 1.2s infinite;
+  animation: cta-shimmer-sweep 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.45s 1 forwards;
+}
+
+.btn-shimmer:hover::after {
+  animation: cta-shimmer-sweep 0.85s cubic-bezier(0.22, 1, 0.36, 1) 1 forwards;
 }
 
 /* Warm-Alabaster Porcelain Shimmer Skeleton Loader (GPU transform only) */

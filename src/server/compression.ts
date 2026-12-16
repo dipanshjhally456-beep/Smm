@@ -32,11 +32,11 @@ export function isCompressibleContentType(contentType?: string | number | string
 export function getStaticAssetCacheControl(pathname: string): string | null {
   if (!pathname || typeof pathname !== 'string') return null;
   const cleanPath = pathname.split('?')[0] ?? '';
-  if (IMMUTABLE_ASSET_PATH_RE.test(cleanPath)) {
-    return 'public, max-age=31536000, immutable';
+  if (cleanPath === '/index.html') {
+    return 'no-cache';
   }
-  if (PUBLIC_IMAGE_PATH_RE.test(cleanPath)) {
-    return 'public, max-age=604800, stale-while-revalidate=86400';
+  if (IMMUTABLE_ASSET_PATH_RE.test(cleanPath) || PUBLIC_IMAGE_PATH_RE.test(cleanPath)) {
+    return 'public, max-age=31536000, immutable';
   }
   return null;
 }
@@ -98,6 +98,9 @@ export function createHttpCompressionMiddleware() {
     let decided = false;
     let compressing = false;
     let stream: zlib.Gzip | zlib.Deflate | null = null;
+    let waitingForSocketDrain = false;
+    let needsUpstreamDrain = false;
+    let emittingUpstreamDrain = false;
 
     const shouldCompressCurrentResponse = (singleChunkBytes?: number): boolean => {
       if (res.headersSent) return false;
@@ -120,15 +123,62 @@ export function createHttpCompressionMiddleware() {
         chosenEncoding === 'gzip'
           ? zlib.createGzip({ level: 6 })
           : zlib.createDeflate({ level: 6 });
-      z.on('data', (chunk: Buffer) => {
-        origWrite(chunk);
+
+      const waitForDownstreamDrain = () => {
+        if (waitingForSocketDrain) return;
+        waitingForSocketDrain = true;
+        z.pause();
+        const resume = () => {
+          waitingForSocketDrain = false;
+          if (!z.destroyed) {
+            z.resume();
+          }
+        };
+        if (res.socket && typeof res.socket.once === 'function') {
+          res.socket.once('drain', resume);
+        } else {
+          const onResDrain = () => {
+            if (emittingUpstreamDrain) return;
+            res.off('drain', onResDrain);
+            resume();
+          };
+          res.on('drain', onResDrain);
+        }
+      };
+
+      z.on('drain', () => {
+        if (needsUpstreamDrain) {
+          needsUpstreamDrain = false;
+          emittingUpstreamDrain = true;
+          try {
+            res.emit('drain');
+          } finally {
+            emittingUpstreamDrain = false;
+          }
+        }
       });
+
+      z.on('data', (chunk: Buffer) => {
+        const ok = origWrite(chunk);
+        if (!ok && !waitingForSocketDrain) {
+          waitForDownstreamDrain();
+        }
+      });
+
       z.on('end', () => {
         origEnd();
       });
+
       z.on('error', () => {
         origEnd();
       });
+
+      res.on('close', () => {
+        if (!res.writableEnded && !z.destroyed) {
+          z.destroy();
+        }
+      });
+
       return z;
     };
 
@@ -160,7 +210,11 @@ export function createHttpCompressionMiddleware() {
       const enc = typeof encodingOrCb === 'string' ? encodingOrCb : undefined;
       const callback = typeof encodingOrCb === 'function' ? encodingOrCb : cb;
       const buf = toBuffer(chunk, enc);
-      return stream.write(buf, callback);
+      const ok = stream.write(buf, callback);
+      if (!ok) {
+        needsUpstreamDrain = true;
+      }
+      return ok;
     };
 
     (
